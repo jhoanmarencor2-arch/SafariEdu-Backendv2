@@ -1,83 +1,56 @@
-let juegos = [];
 
+const { pool } = require("../database/postgres");
 
 class Juego {
 
-
-    static obtenerTodos(){
-
-        return juegos;
-
-    }
-
-
-
-    static buscarPorId(id){
-
-        return juegos.find(juego => juego.id == id);
-
-    }
-
-
-
-    static crear(juego){
-
-        juegos.push(juego);
-
-        return juego;
-
-    }
-
-
-
-    static actualizar(id, datos){
-
-        const index = juegos.findIndex(
-            juego => juego.id == id
+    static async obtenerTodos() {
+        const resultado = await pool.query(
+            "SELECT datos FROM juegos ORDER BY id"
         );
+        return resultado.rows.map(fila => fila.datos);
+    }
 
+    static async buscarPorId(id) {
+        const resultado = await pool.query(
+            "SELECT datos FROM juegos WHERE id = $1",
+            [id]
+        );
+        return resultado.rows[0]?.datos || null;
+    }
 
-        if(index === -1){
+    static async crear(datos) {
+        await pool.query(
+            "INSERT INTO juegos (id, datos) VALUES ($1, $2)",
+            [datos.id, JSON.stringify(datos)]
+        );
+        return datos;
+    }
 
-            return null;
+    static async actualizar(id, cambios) {
+        const anterior = await this.buscarPorId(id);
+        if (!anterior) return null;
 
-        }
-
-
-        juegos[index] = {
-            ...juegos[index],
-            ...datos
+        const actualizado = {
+            ...anterior,
+            ...cambios,
+            id: anterior.id
         };
 
-
-        return juegos[index];
-
-    }
-
-
-
-    static eliminar(id){
-
-        const index = juegos.findIndex(
-            juego => juego.id == id
+        await pool.query(
+            "UPDATE juegos SET datos = $1 WHERE id = $2",
+            [JSON.stringify(actualizado), id]
         );
 
-
-        if(index === -1){
-
-            return false;
-
-        }
-
-
-        juegos.splice(index,1);
-
-        return true;
-
+        return actualizado;
     }
 
-
+    static async eliminar(id) {
+        const resultado = await pool.query(
+            "DELETE FROM juegos WHERE id = $1",
+            [id]
+        );
+        return resultado.rowCount > 0;
+    }
 }
-
 
 module.exports = Juego;

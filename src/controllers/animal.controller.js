@@ -1,121 +1,87 @@
-const AnimalService = require("../services/animal.service");
 
+const AnimalService = require("../services/animal.service");
 
 class AnimalController {
 
-
-    static obtenerAnimales(req, res) {
-
-        const animales = AnimalService.obtenerAnimales();
-
-        res.json({
-            mensaje: "Lista de animales",
-            datos: animales
-        });
-
-    }
-
-
-
-    static obtenerAnimal(req, res) {
-
-        const id = req.params.id;
-
-        const animal = AnimalService.obtenerAnimal(id);
-
-
-        if (!animal) {
-
-            return res.status(404).json({
-                mensaje: "Animal no encontrado"
+    static async obtenerAnimales(req, res) {
+        try {
+            const animales = await AnimalService.obtenerAnimales();
+            return res.json({
+                mensaje: "Lista de animales",
+                datos: animales
             });
-
+        } catch (error) {
+            return AnimalController.error(res, error);
         }
-
-
-        res.json(animal);
-
     }
 
-
-
-    static crearAnimal(req, res) {
-
-        const datos = req.body;
-
-        const nuevoAnimal = AnimalService.crearAnimal(datos);
-
-
-        res.status(201).json({
-
-            mensaje: "Animal creado correctamente",
-            animal: nuevoAnimal
-
-        });
-
+    static async obtenerAnimal(req, res) {
+        try {
+            const animal = await AnimalService.obtenerAnimal(req.params.id);
+            if (!animal) {
+                return res.status(404).json({
+                    mensaje: "Animal no encontrado"
+                });
+            }
+            return res.json(animal);
+        } catch (error) {
+            return AnimalController.error(res, error);
+        }
     }
 
-
-
-    static actualizarAnimal(req, res) {
-
-        const id = req.params.id;
-
-        const datos = req.body;
-
-
-        const animalActualizado = AnimalService.actualizarAnimal(id, datos);
-
-
-
-        if (!animalActualizado) {
-
-            return res.status(404).json({
-                mensaje: "Animal no encontrado"
+    static async crearAnimal(req, res) {
+        try {
+            const animal = await AnimalService.crearAnimal(req.body);
+            return res.status(201).json({
+                mensaje: "Animal creado correctamente",
+                animal
             });
-
+        } catch (error) {
+            return AnimalController.error(res, error);
         }
-
-
-        res.json({
-
-            mensaje: "Animal actualizado correctamente",
-            animal: animalActualizado
-
-        });
-
     }
 
-
-
-    static eliminarAnimal(req, res) {
-
-        const id = req.params.id;
-
-
-        const eliminado = AnimalService.eliminarAnimal(id);
-
-
-
-        if (!eliminado) {
-
-            return res.status(404).json({
-                mensaje: "Animal no encontrado"
+    static async actualizarAnimal(req, res) {
+        try {
+            const animal = await AnimalService.actualizarAnimal(
+                req.params.id, req.body
+            );
+            if (!animal) {
+                return res.status(404).json({
+                    mensaje: "Animal no encontrado"
+                });
+            }
+            return res.json({
+                mensaje: "Animal actualizado correctamente",
+                animal
             });
-
+        } catch (error) {
+            return AnimalController.error(res, error);
         }
-
-
-        res.json({
-
-            mensaje: "Animal eliminado correctamente"
-
-        });
-
     }
 
+    static async eliminarAnimal(req, res) {
+        try {
+            const eliminado = await AnimalService.eliminarAnimal(req.params.id);
+            if (!eliminado) {
+                return res.status(404).json({
+                    mensaje: "Animal no encontrado"
+                });
+            }
+            return res.json({
+                mensaje: "Animal eliminado correctamente"
+            });
+        } catch (error) {
+            return AnimalController.error(res, error);
+        }
+    }
 
+    static error(res, error) {
+        console.error("Error en animales:", error.message);
+        return res.status(500).json({
+            mensaje: "Error interno del servidor"
+        });
+    }
 }
-
 
 module.exports = AnimalController;

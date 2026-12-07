@@ -1,85 +1,56 @@
-let aprendizajes = [];
 
+const { pool } = require("../database/postgres");
 
 class Aprendizaje {
 
-
-    static obtenerTodos(){
-
-        return aprendizajes;
-
-    }
-
-
-
-    static buscarPorId(id){
-
-        return aprendizajes.find(
-            aprendizaje => aprendizaje.id == id
+    static async obtenerTodos() {
+        const resultado = await pool.query(
+            "SELECT datos FROM aprendizajes ORDER BY id"
         );
-
+        return resultado.rows.map(fila => fila.datos);
     }
 
-
-
-    static crear(aprendizaje){
-
-        aprendizajes.push(aprendizaje);
-
-        return aprendizaje;
-
-    }
-
-
-
-    static actualizar(id, datos){
-
-        const index = aprendizajes.findIndex(
-            aprendizaje => aprendizaje.id == id
+    static async buscarPorId(id) {
+        const resultado = await pool.query(
+            "SELECT datos FROM aprendizajes WHERE id = $1",
+            [id]
         );
+        return resultado.rows[0]?.datos || null;
+    }
 
+    static async crear(datos) {
+        await pool.query(
+            "INSERT INTO aprendizajes (id, datos) VALUES ($1, $2)",
+            [datos.id, JSON.stringify(datos)]
+        );
+        return datos;
+    }
 
-        if(index === -1){
+    static async actualizar(id, cambios) {
+        const anterior = await this.buscarPorId(id);
+        if (!anterior) return null;
 
-            return null;
-
-        }
-
-
-        aprendizajes[index] = {
-            ...aprendizajes[index],
-            ...datos
+        const actualizado = {
+            ...anterior,
+            ...cambios,
+            id: anterior.id
         };
 
-
-        return aprendizajes[index];
-
-    }
-
-
-
-    static eliminar(id){
-
-        const index = aprendizajes.findIndex(
-            aprendizaje => aprendizaje.id == id
+        await pool.query(
+            "UPDATE aprendizajes SET datos = $1 WHERE id = $2",
+            [JSON.stringify(actualizado), id]
         );
 
-
-        if(index === -1){
-
-            return false;
-
-        }
-
-
-        aprendizajes.splice(index,1);
-
-        return true;
-
+        return actualizado;
     }
 
-
+    static async eliminar(id) {
+        const resultado = await pool.query(
+            "DELETE FROM aprendizajes WHERE id = $1",
+            [id]
+        );
+        return resultado.rowCount > 0;
+    }
 }
-
 
 module.exports = Aprendizaje;

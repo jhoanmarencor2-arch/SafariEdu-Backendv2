@@ -1,113 +1,69 @@
-let actividades = [
 
-    {
-        id: 1,
-        nombre: "Rompecabezas de animales",
-        descripcion: "Juego para aprender nombres de animales",
-        tipo: "Juego",
-        puntos: 10
-    },
-
-    {
-        id: 2,
-        nombre: "Colorear la selva",
-        descripcion: "Actividad creativa de dibujo",
-        tipo: "Arte",
-        puntos: 5
-    }
-
-];
-
-
+const { pool } = require("../database/postgres");
 
 class Actividad {
 
-
-
-    static obtenerTodas(){
-
-        return actividades;
-
-    }
-
-
-
-    static buscarPorId(id){
-
-        return actividades.find(
-            actividad => actividad.id == id
+    static async obtenerTodas() {
+        const resultado = await pool.query(
+            "SELECT id, datos FROM actividades ORDER BY id"
         );
 
+        return resultado.rows.map(fila => fila.datos);
     }
 
+    static async buscarPorId(id) {
+        const resultado = await pool.query(
+            "SELECT datos FROM actividades WHERE id = $1",
+            [id]
+        );
 
+        return resultado.rows[0]?.datos || null;
+    }
 
-    static crear(nuevaActividad){
-
-        actividades.push(nuevaActividad);
+    static async crear(nuevaActividad) {
+        await pool.query(
+            "INSERT INTO actividades (id, datos) VALUES ($1, $2)",
+            [
+                nuevaActividad.id,
+                JSON.stringify(nuevaActividad)
+            ]
+        );
 
         return nuevaActividad;
-
     }
 
+    static async actualizar(id, datos) {
+        const actividad = await this.buscarPorId(id);
 
-
-
-    static actualizar(id, datos){
-
-        const index = actividades.findIndex(
-            actividad => actividad.id == id
-        );
-
-
-        if(index === -1){
-
+        if (!actividad) {
             return null;
-
         }
 
-
-        actividades[index] = {
-
-            ...actividades[index],
-            ...datos
-
+        const actualizada = {
+            ...actividad,
+            ...datos,
+            id: actividad.id
         };
 
-
-        return actividades[index];
-
-    }
-
-
-
-
-    static eliminar(id){
-
-
-        const index = actividades.findIndex(
-            actividad => actividad.id == id
+        await pool.query(
+            "UPDATE actividades SET datos = $1 WHERE id = $2",
+            [
+                JSON.stringify(actualizada),
+                id
+            ]
         );
 
-
-        if(index === -1){
-
-            return false;
-
-        }
-
-
-        actividades.splice(index,1);
-
-
-        return true;
-
-
+        return actualizada;
     }
 
+    static async eliminar(id) {
+        const resultado = await pool.query(
+            "DELETE FROM actividades WHERE id = $1",
+            [id]
+        );
 
+        return resultado.rowCount > 0;
+    }
 }
-
-
 
 module.exports = Actividad;

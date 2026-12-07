@@ -1,83 +1,56 @@
-let logros = [];
 
+const { pool } = require("../database/postgres");
 
 class Logro {
 
-
-    static obtenerTodos(){
-
-        return logros;
-
-    }
-
-
-
-    static buscarPorId(id){
-
-        return logros.find(logro => logro.id == id);
-
-    }
-
-
-
-    static crear(logro){
-
-        logros.push(logro);
-
-        return logro;
-
-    }
-
-
-
-    static actualizar(id, datos){
-
-        const index = logros.findIndex(
-            logro => logro.id == id
+    static async obtenerTodos() {
+        const resultado = await pool.query(
+            "SELECT datos FROM logros ORDER BY id"
         );
+        return resultado.rows.map(fila => fila.datos);
+    }
 
+    static async buscarPorId(id) {
+        const resultado = await pool.query(
+            "SELECT datos FROM logros WHERE id = $1",
+            [id]
+        );
+        return resultado.rows[0]?.datos || null;
+    }
 
-        if(index === -1){
+    static async crear(datos) {
+        await pool.query(
+            "INSERT INTO logros (id, datos) VALUES ($1, $2)",
+            [datos.id, JSON.stringify(datos)]
+        );
+        return datos;
+    }
 
-            return null;
+    static async actualizar(id, cambios) {
+        const anterior = await this.buscarPorId(id);
+        if (!anterior) return null;
 
-        }
-
-
-        logros[index] = {
-            ...logros[index],
-            ...datos
+        const actualizado = {
+            ...anterior,
+            ...cambios,
+            id: anterior.id
         };
 
-
-        return logros[index];
-
-    }
-
-
-
-    static eliminar(id){
-
-        const index = logros.findIndex(
-            logro => logro.id == id
+        await pool.query(
+            "UPDATE logros SET datos = $1 WHERE id = $2",
+            [JSON.stringify(actualizado), id]
         );
 
-
-        if(index === -1){
-
-            return false;
-
-        }
-
-
-        logros.splice(index,1);
-
-        return true;
-
+        return actualizado;
     }
 
-
+    static async eliminar(id) {
+        const resultado = await pool.query(
+            "DELETE FROM logros WHERE id = $1",
+            [id]
+        );
+        return resultado.rowCount > 0;
+    }
 }
-
 
 module.exports = Logro;

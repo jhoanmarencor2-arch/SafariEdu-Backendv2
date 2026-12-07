@@ -1,55 +1,33 @@
+
 const Logro = require("../models/logro.model");
 
-
 class LogroService {
-
-
-    static obtenerLogros(){
-
-        return Logro.obtenerTodos();
-
+    static async obtenerLogros() {
+        return await Logro.obtenerTodos();
     }
 
-
-    static obtenerLogro(id){
-
-        return Logro.buscarPorId(id);
-
+    static async obtenerLogro(id) {
+        return await Logro.buscarPorId(id);
     }
 
-
-    static crearLogro(datos){
-
+    static async crearLogro(datos) {
         const nuevoLogro = {
-
             id: Date.now(),
             nombre: datos.nombre,
             descripcion: datos.descripcion,
             puntos: datos.puntos
-
         };
 
-
-        return Logro.crear(nuevoLogro);
-
+        return await Logro.crear(nuevoLogro);
     }
 
-
-    static actualizarLogro(id, datos){
-
-        return Logro.actualizar(id, datos);
-
+    static async actualizarLogro(id, datos) {
+        return await Logro.actualizar(id, datos);
     }
 
-
-    static eliminarLogro(id){
-
-        return Logro.eliminar(id);
-
+    static async eliminarLogro(id) {
+        return await Logro.eliminar(id);
     }
-
-
 }
-
 
 module.exports = LogroService;

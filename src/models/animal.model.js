@@ -1,83 +1,56 @@
-let animales = [];
 
+const { pool } = require("../database/postgres");
 
 class Animal {
 
-
-    static obtenerTodos(){
-
-        return animales;
-
-    }
-
-
-
-    static buscarPorId(id){
-
-        return animales.find(animal => animal.id == id);
-
-    }
-
-
-
-    static crear(animal){
-
-        animales.push(animal);
-
-        return animal;
-
-    }
-
-
-
-    static actualizar(id, datos){
-
-        const index = animales.findIndex(
-            animal => animal.id == id
+    static async obtenerTodos() {
+        const resultado = await pool.query(
+            "SELECT datos FROM animales ORDER BY id"
         );
+        return resultado.rows.map(fila => fila.datos);
+    }
 
+    static async buscarPorId(id) {
+        const resultado = await pool.query(
+            "SELECT datos FROM animales WHERE id = $1",
+            [id]
+        );
+        return resultado.rows[0]?.datos || null;
+    }
 
-        if(index === -1){
+    static async crear(datos) {
+        await pool.query(
+            "INSERT INTO animales (id, datos) VALUES ($1, $2)",
+            [datos.id, JSON.stringify(datos)]
+        );
+        return datos;
+    }
 
-            return null;
+    static async actualizar(id, cambios) {
+        const anterior = await this.buscarPorId(id);
+        if (!anterior) return null;
 
-        }
-
-
-        animales[index] = {
-            ...animales[index],
-            ...datos
+        const actualizado = {
+            ...anterior,
+            ...cambios,
+            id: anterior.id
         };
 
-
-        return animales[index];
-
-    }
-
-
-
-    static eliminar(id){
-
-        const index = animales.findIndex(
-            animal => animal.id == id
+        await pool.query(
+            "UPDATE animales SET datos = $1 WHERE id = $2",
+            [JSON.stringify(actualizado), id]
         );
 
-
-        if(index === -1){
-
-            return false;
-
-        }
-
-
-        animales.splice(index,1);
-
-        return true;
-
+        return actualizado;
     }
 
-
+    static async eliminar(id) {
+        const resultado = await pool.query(
+            "DELETE FROM animales WHERE id = $1",
+            [id]
+        );
+        return resultado.rowCount > 0;
+    }
 }
-
 
 module.exports = Animal;

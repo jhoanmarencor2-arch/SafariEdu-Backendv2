@@ -1,56 +1,34 @@
+
 const Animal = require("../models/animal.model");
 
-
 class AnimalService {
-
-
-    static obtenerAnimales(){
-
-        return Animal.obtenerTodos();
-
+    static async obtenerAnimales() {
+        return await Animal.obtenerTodos();
     }
 
-
-    static obtenerAnimal(id){
-
-        return Animal.buscarPorId(id);
-
+    static async obtenerAnimal(id) {
+        return await Animal.buscarPorId(id);
     }
 
-
-    static crearAnimal(datos){
-
+    static async crearAnimal(datos) {
         const nuevoAnimal = {
-
             id: Date.now(),
             nombre: datos.nombre,
             especie: datos.especie,
             descripcion: datos.descripcion,
             habitat: datos.habitat
-
         };
 
-
-        return Animal.crear(nuevoAnimal);
-
+        return await Animal.crear(nuevoAnimal);
     }
 
-
-    static actualizarAnimal(id, datos){
-
-        return Animal.actualizar(id, datos);
-
+    static async actualizarAnimal(id, datos) {
+        return await Animal.actualizar(id, datos);
     }
 
-
-    static eliminarAnimal(id){
-
-        return Animal.eliminar(id);
-
+    static async eliminarAnimal(id) {
+        return await Animal.eliminar(id);
     }
-
-
 }
-
 
 module.exports = AnimalService;

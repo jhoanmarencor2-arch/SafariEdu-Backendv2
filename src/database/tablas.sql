@@ -1,0 +1,35 @@
+
+CREATE TABLE IF NOT EXISTS usuarios (
+    id BIGINT PRIMARY KEY,
+    nombre TEXT NOT NULL,
+    correo TEXT NOT NULL UNIQUE,
+    edad INTEGER,
+    curso TEXT,
+    password TEXT NOT NULL,
+    puntos INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS animales (
+    id BIGINT PRIMARY KEY,
+    datos JSONB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS juegos (
+    id BIGINT PRIMARY KEY,
+    datos JSONB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS aprendizajes (
+    id BIGINT PRIMARY KEY,
+    datos JSONB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS actividades (
+    id BIGINT PRIMARY KEY,
+    datos JSONB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS logros (
+    id BIGINT PRIMARY KEY,
+    datos JSONB NOT NULL
+);

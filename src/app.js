@@ -1,15 +1,12 @@
 
 const express = require("express");
-
 const app = express();
 
-// Middleware para recibir JSON
 app.use(express.json());
 
-// Middleware de autenticación
 const authMiddleware = require("./middleware/auth.middleware");
+const { pool } = require("./database/postgres");
 
-// Importar rutas
 const usuarioRoutes = require("./routes/usuario.routes");
 const actividadRoutes = require("./routes/actividad.routes");
 const animalRoutes = require("./routes/animal.routes");
@@ -18,107 +15,161 @@ const juegoRoutes = require("./routes/juego.routes");
 const logroRoutes = require("./routes/logro.routes");
 const authRoutes = require("./routes/auth.routes");
 
-// Base de datos
-const db = require("./database/conexion");
-const { guardar } = db;
 
-// Rutas principales
+ // Rutas principales de Safari.edu
+const soloLectura = require("./middleware/soloLectura.middleware");
+
 app.use("/usuarios", usuarioRoutes);
-app.use("/actividades", actividadRoutes);
-app.use("/animales", animalRoutes);
-app.use("/aprendizajes", aprendizajeRoutes);
-app.use("/juegos", juegoRoutes);
-app.use("/logros", logroRoutes);
+app.use("/actividades", soloLectura, actividadRoutes);
+app.use("/animales", soloLectura, animalRoutes);
+app.use("/aprendizajes", soloLectura, aprendizajeRoutes);
+app.use("/juegos", soloLectura, juegoRoutes);
+app.use("/logros", soloLectura, logroRoutes);
 app.use("/api/auth", authRoutes);
 
-// Ruta de bienvenida
+
+// Página principal
 app.get("/", (req, res) => {
     res.json({
         mensaje: "API Safari.edu funcionando correctamente 🐾"
     });
 });
 
-// Ruta para comprobar el servidor
-app.get("/api/health", (req, res) => {
-    res.json({
-        estado: "ok",
-        persistencia: "archivo JSON"
-    });
+// Verificar conexión con PostgreSQL
+app.get("/api/health", async (req, res) => {
+    try {
+        await pool.query("SELECT 1");
+
+        return res.status(200).json({
+            estado: "ok",
+            persistencia: "PostgreSQL"
+        });
+    } catch (error) {
+        console.error("Error de PostgreSQL:", error.message);
+
+        return res.status(503).json({
+            estado: "error",
+            mensaje: "Base de datos no disponible"
+        });
+    }
 });
 
-// Consultar progreso del usuario autenticado
-app.get("/api/progreso/:id", authMiddleware, (req, res) => {
+// Consultar progreso del usuario
+app.get("/api/progreso/:id", authMiddleware, async (req, res) => {
+    try {
+        const id = req.params.id;
 
-    if (String(req.usuario.id) !== String(req.params.id)) {
-        return res.status(403).json({
-            mensaje: "No tienes permiso para acceder a este progreso"
+        if (String(req.usuario.id) !== String(id)) {
+            return res.status(403).json({
+                mensaje: "No tienes permiso para acceder a este progreso"
+            });
+        }
+
+        const resultado = await pool.query(
+            "SELECT puntos FROM usuarios WHERE id = $1",
+            [id]
+        );
+
+        if (resultado.rows.length === 0) {
+            return res.status(404).json({
+                mensaje: "Usuario no encontrado"
+            });
+        }
+
+        const puntos = resultado.rows[0].puntos;
+
+        return res.status(200).json({
+            puntos,
+            nivel: Math.floor(puntos / 100) + 1,
+            logros: Math.floor(puntos / 50)
+        });
+
+    } catch (error) {
+        console.error("Error al consultar progreso:", error.message);
+
+        return res.status(500).json({
+            mensaje: "Error al consultar el progreso"
         });
     }
-
-    const usuario = db.usuarios.find(
-        u => String(u.id) === String(req.params.id)
-    );
-
-    if (!usuario) {
-        return res.status(404).json({
-            mensaje: "Usuario no encontrado"
-        });
-    }
-
-    const puntos = usuario.puntos || 0;
-
-    res.json({
-        puntos: puntos,
-        nivel: Math.floor(puntos / 100) + 1,
-        logros: Math.floor(puntos / 50)
-    });
 });
 
-// Agregar puntos al usuario autenticado
-app.post("/api/progreso/:id", authMiddleware, (req, res) => {
+// Sumar puntos al usuario
+app.post("/api/progreso/:id", authMiddleware, async (req, res) => {
+    try {
+        const id = req.params.id;
 
-    if (String(req.usuario.id) !== String(req.params.id)) {
-        return res.status(403).json({
-            mensaje: "No tienes permiso para modificar este progreso"
+        if (String(req.usuario.id) !== String(id)) {
+            return res.status(403).json({
+                mensaje: "No tienes permiso para modificar este progreso"
+            });
+        }
+
+        const incremento = req.body.puntos;
+
+        if (
+            !Number.isInteger(incremento) ||
+            incremento < 1 ||
+            incremento > 20
+        ) {
+            return res.status(400).json({
+                mensaje: "Puntos inválidos"
+            });
+        }
+
+        // Incrementar puntos de forma segura en PostgreSQL
+        const resultado = await pool.query(
+            `UPDATE usuarios
+             SET puntos = puntos + $1
+             WHERE id = $2
+             RETURNING puntos`,
+            [incremento, id]
+        );
+
+        if (resultado.rows.length === 0) {
+            return res.status(404).json({
+                mensaje: "Usuario no encontrado"
+            });
+        }
+
+        const puntos = resultado.rows[0].puntos;
+
+        return res.status(200).json({
+            puntos,
+            nivel: Math.floor(puntos / 100) + 1,
+            logros: Math.floor(puntos / 50)
+        });
+
+    } catch (error) {
+        console.error("Error al guardar progreso:", error.message);
+
+        return res.status(500).json({
+            mensaje: "Error al guardar el progreso"
         });
     }
-
-    const usuario = db.usuarios.find(
-        u => String(u.id) === String(req.params.id)
-    );
-
-    if (!usuario) {
-        return res.status(404).json({
-            mensaje: "Usuario no encontrado"
-        });
-    }
-
-    const incremento = Number(req.body.puntos);
-
-    if (
-        !Number.isInteger(incremento) ||
-        incremento < 1 ||
-        incremento > 20
-    ) {
-        return res.status(400).json({
-            mensaje: "Puntos inválidos"
-        });
-    }
-
-    usuario.puntos = (usuario.puntos || 0) + incremento;
-
-    guardar();
-
-    res.json({
-        puntos: usuario.puntos,
-        nivel: Math.floor(usuario.puntos / 100) + 1,
-        logros: Math.floor(usuario.puntos / 50)
-    });
 });
 
-// Puerto del servidor
+// Iniciar servidor
+
+const { inicializar } = require("./database/inicializar");
+
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Servidor ejecutándose en puerto ${PORT}`);
-});
+async function iniciarServidor() {
+    try {
+        await inicializar();
+
+        app.listen(PORT, "0.0.0.0", () => {
+            console.log(
+                `Servidor Safari.edu ejecutándose en puerto ${PORT}`
+            );
+        });
+    } catch (error) {
+        console.error(
+            "No se pudo iniciar Safari.edu:",
+            error.message
+        );
+        process.exitCode = 1;
+    }
+}
+
+iniciarServidor();

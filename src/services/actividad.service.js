@@ -1,69 +1,35 @@
-const Actividad = require("../models/actividad.model");
 
+const Actividad = require("../models/actividad.model");
 
 class ActividadService {
 
-
-    static obtenerActividades() {
-
-        return Actividad.obtenerTodas();
-
+    static async obtenerActividades() {
+        return await Actividad.obtenerTodas();
     }
 
-
-
-    static obtenerActividad(id) {
-
-        return Actividad.buscarPorId(id);
-
+    static async obtenerActividad(id) {
+        return await Actividad.buscarPorId(id);
     }
 
-
-
-    static crearActividad(datos) {
-
-
+    static async crearActividad(datos) {
         const nuevaActividad = {
-
             id: Date.now(),
             nombre: datos.nombre,
             descripcion: datos.descripcion,
             tipo: datos.tipo,
             puntos: datos.puntos
-
         };
 
-
-        return Actividad.crear(nuevaActividad);
-
+        return await Actividad.crear(nuevaActividad);
     }
 
-
-
-
-    static actualizarActividad(id, datos) {
-
-
-        return Actividad.actualizar(id, datos);
-
-
+    static async actualizarActividad(id, datos) {
+        return await Actividad.actualizar(id, datos);
     }
 
-
-
-
-
-    static eliminarActividad(id) {
-
-
-        return Actividad.eliminar(id);
-
-
+    static async eliminarActividad(id) {
+        return await Actividad.eliminar(id);
     }
-
-
 }
-
-
 
 module.exports = ActividadService;

@@ -1,3 +1,4 @@
+
 const UsuarioService = require("../services/usuario.service");
 
 class UsuarioController {
@@ -7,6 +8,7 @@ class UsuarioController {
             const usuarios = await UsuarioService.obtenerUsuarios();
             return res.status(200).json(usuarios);
         } catch (error) {
+            console.error("Error al obtener usuarios:", error.message);
             return res.status(500).json({
                 mensaje: "Error al obtener los usuarios"
             });
@@ -25,6 +27,7 @@ class UsuarioController {
 
             return res.status(200).json(usuario);
         } catch (error) {
+            console.error("Error al obtener usuario:", error.message);
             return res.status(500).json({
                 mensaje: "Error al obtener el usuario"
             });
@@ -37,7 +40,7 @@ class UsuarioController {
 
             if (!nombre || !correo || !password) {
                 return res.status(400).json({
-                    mensaje: "El nombre, el correo y la contraseña son obligatorios"
+                    mensaje: "El nombre, correo y contraseña son obligatorios"
                 });
             }
 
@@ -45,6 +48,20 @@ class UsuarioController {
 
             return res.status(201).json(usuario);
         } catch (error) {
+            console.error("Error al registrar usuario:", error.message);
+
+            if (error.status === 400 || error.status === 409) {
+                return res.status(error.status).json({
+                    mensaje: error.message
+                });
+            }
+
+            if (error.code === "23505") {
+                return res.status(409).json({
+                    mensaje: "El correo ya está registrado"
+                });
+            }
+
             return res.status(500).json({
                 mensaje: "Error al crear el usuario"
             });
@@ -66,6 +83,14 @@ class UsuarioController {
 
             return res.status(200).json(usuario);
         } catch (error) {
+            console.error("Error al actualizar usuario:", error.message);
+
+            if (error.code === "23505") {
+                return res.status(409).json({
+                    mensaje: "El correo ya está registrado"
+                });
+            }
+
             return res.status(500).json({
                 mensaje: "Error al actualizar el usuario"
             });
@@ -86,6 +111,8 @@ class UsuarioController {
 
             return res.status(204).send();
         } catch (error) {
+            console.error("Error al eliminar usuario:", error.message);
+
             return res.status(500).json({
                 mensaje: "Error al eliminar el usuario"
             });
