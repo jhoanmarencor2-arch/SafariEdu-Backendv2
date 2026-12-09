@@ -5,7 +5,8 @@ class Usuario {
 
     static async obtenerTodos() {
         const resultado = await pool.query(
-            `SELECT id, nombre, correo, edad, curso, puntos
+            `SELECT id, nombre, correo, edad, curso,
+                    puntos, estado_cuenta
              FROM usuarios
              ORDER BY id`
         );
@@ -15,7 +16,8 @@ class Usuario {
 
     static async buscarPorId(id) {
         const resultado = await pool.query(
-            `SELECT id, nombre, correo, edad, curso, puntos
+            `SELECT id, nombre, correo, edad, curso,
+                    puntos, estado_cuenta
              FROM usuarios
              WHERE id = $1`,
             [id]
@@ -26,7 +28,9 @@ class Usuario {
 
     static async buscarParaLogin(correo) {
         const resultado = await pool.query(
-            "SELECT * FROM usuarios WHERE correo = $1",
+            `SELECT *
+             FROM usuarios
+             WHERE correo = $1`,
             [correo]
         );
 
@@ -35,18 +39,29 @@ class Usuario {
 
     static async crear(datos) {
         const resultado = await pool.query(
-            `INSERT INTO usuarios
-             (id, nombre, correo, edad, curso, password, puntos)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)
-             RETURNING id, nombre, correo, edad, curso, puntos`,
+            `INSERT INTO usuarios (
+                id,
+                nombre,
+                correo,
+                edad,
+                curso,
+                password,
+                puntos,
+                estado_cuenta
+             )
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+             RETURNING
+                id, nombre, correo, edad,
+                curso, puntos, estado_cuenta`,
             [
                 datos.id,
                 datos.nombre,
                 datos.correo,
-                datos.edad ?? null,
+                datos.edad,
                 datos.curso ?? null,
                 datos.password,
-                datos.puntos ?? 0
+                datos.puntos ?? 0,
+                datos.estado_cuenta
             ]
         );
 
@@ -54,9 +69,19 @@ class Usuario {
     }
 
     static async actualizar(id, datos) {
-        const permitido = ["nombre", "correo", "edad", "curso"];
-        const campos = permitido.filter(
-            campo => Object.prototype.hasOwnProperty.call(datos, campo)
+
+        // Campos que el usuario puede modificar
+        const permitidos = [
+            "nombre",
+            "correo",
+            "curso"
+        ];
+
+        const campos = permitidos.filter(
+            campo => Object.prototype.hasOwnProperty.call(
+                datos,
+                campo
+            )
         );
 
         if (campos.length === 0) {
@@ -64,17 +89,23 @@ class Usuario {
         }
 
         const asignaciones = campos.map(
-            (campo, indice) => `${campo} = $${indice + 1}`
+            (campo, indice) =>
+                `${campo} = $${indice + 1}`
         );
 
-        const valores = campos.map(campo => datos[campo]);
+        const valores = campos.map(
+            campo => datos[campo]
+        );
+
         valores.push(id);
 
         const resultado = await pool.query(
             `UPDATE usuarios
              SET ${asignaciones.join(", ")}
              WHERE id = $${valores.length}
-             RETURNING id, nombre, correo, edad, curso, puntos`,
+             RETURNING
+                id, nombre, correo, edad,
+                curso, puntos, estado_cuenta`,
             valores
         );
 
@@ -83,7 +114,8 @@ class Usuario {
 
     static async eliminar(id) {
         const resultado = await pool.query(
-            "DELETE FROM usuarios WHERE id = $1",
+            `DELETE FROM usuarios
+             WHERE id = $1`,
             [id]
         );
 

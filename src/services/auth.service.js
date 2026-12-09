@@ -7,22 +7,26 @@ class AuthService {
 
     static async login(correo, password) {
 
-        // Buscar el usuario en PostgreSQL
+        if (
+            typeof correo !== "string" ||
+            typeof password !== "string"
+        ) {
+            return null;
+        }
+
         const resultado = await pool.query(
-            `SELECT id, nombre, correo, password
+            `SELECT id, nombre, correo, password, estado_cuenta
              FROM usuarios
              WHERE correo = $1`,
-            [correo]
+            [correo.trim().toLowerCase()]
         );
 
         const usuario = resultado.rows[0];
 
-        // Verificar si existe el usuario
         if (!usuario) {
             return null;
         }
 
-        // Comparar la contraseña con el hash almacenado
         const passwordValida = await bcrypt.compare(
             password,
             usuario.password
@@ -32,12 +36,19 @@ class AuthService {
             return null;
         }
 
-        // Comprobar que exista la clave JWT
+        // Bloquear cuentas sin autorización parental
+        if (usuario.estado_cuenta !== "activo") {
+            const error = new Error(
+                "La cuenta está pendiente de autorización o no está habilitada"
+            );
+            error.status = 403;
+            throw error;
+        }
+
         if (!process.env.JWT_SECRET) {
             throw new Error("JWT_SECRET no está configurado");
         }
 
-        // Generar token JWT
         const token = jwt.sign(
             {
                 id: usuario.id,
@@ -51,7 +62,6 @@ class AuthService {
             }
         );
 
-        // Devolver el token y los datos del usuario
         return {
             token,
             usuario: {

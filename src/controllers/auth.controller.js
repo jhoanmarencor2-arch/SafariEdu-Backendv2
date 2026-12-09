@@ -8,14 +8,22 @@ class AuthController {
             const { correo, password } = req.body;
 
             // Validar los campos obligatorios
-            if (!correo || !password) {
+            if (
+                typeof correo !== "string" ||
+                !correo.trim() ||
+                typeof password !== "string" ||
+                !password
+            ) {
                 return res.status(400).json({
                     mensaje: "El correo y la contraseña son obligatorios"
                 });
             }
 
-            // Verificar las credenciales del usuario
-            const resultado = await AuthService.login(correo, password);
+            // Verificar credenciales y estado de la cuenta
+            const resultado = await AuthService.login(
+                correo,
+                password
+            );
 
             if (!resultado) {
                 return res.status(401).json({
@@ -31,11 +39,18 @@ class AuthController {
             });
 
         } catch (error) {
-            // Registrar el error solamente en el servidor
+
             console.error(
                 "Error en el inicio de sesión:",
                 error.message
             );
+
+            // Cuenta pendiente o rechazada
+            if (error.status === 403) {
+                return res.status(403).json({
+                    mensaje: "La cuenta no está habilitada. Si requiere autorización parental, debe completarse su verificación."
+                });
+            }
 
             return res.status(500).json({
                 mensaje: "Error interno del servidor"
